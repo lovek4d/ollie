@@ -1,0 +1,27 @@
+/* The choices panel, in the editor's own theme colors */
+html, body { height: 100%; }
+body { margin: 0; padding: 0; display: flex; flex-direction: column; color: var(--vscode-foreground); font: var(--vscode-font-size) var(--vscode-font-family); }
+#turns { flex: 1; min-height: 0; overflow-y: auto; }
+section + section { border-top: 1px solid var(--vscode-widget-border, var(--vscode-panel-border, transparent)); }
+h2 { margin: 0; padding: 12px 16px 6px; font-size: inherit; font-weight: 600; overflow-wrap: anywhere; }
+.none { margin: 0; padding: 0 16px 12px; color: var(--vscode-descriptionForeground); }
+.choice { all: unset; box-sizing: border-box; width: 100%; padding: 8px 16px; cursor: pointer; display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px 12px; }
+.choice:hover { background: var(--vscode-list-hoverBackground); }
+.choice[aria-current="true"] { background: var(--vscode-list-inactiveSelectionBackground); box-shadow: inset 2px 0 var(--vscode-focusBorder); }
+.choice:focus-visible { outline: 1px solid var(--vscode-focusBorder); outline-offset: -1px; }
+strong { font-family: var(--vscode-editor-font-family); font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.conf { display: flex; align-items: center; gap: 6px; font-size: .9em; color: var(--vscode-descriptionForeground); }
+.bars { display: flex; gap: 2px; }
+.bars i { width: 4px; height: 10px; border-radius: 1px; background: currentColor; opacity: .25; }
+.bars i.on { background: var(--vscode-textLink-foreground); opacity: 1; }
+.why, .at { grid-column: 1 / -1; }
+.why:empty { display: none; }
+.at { font-size: .9em; color: var(--vscode-descriptionForeground); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; direction: rtl; text-align: left; unicode-bidi: plaintext; }
+#follow { padding: 12px 16px 0; border-top: 1px solid var(--vscode-widget-border, var(--vscode-panel-border, transparent)); }
+#follow[hidden] { display: none; }
+#phrase { box-sizing: border-box; width: 100%; padding: 6px 8px; font: inherit; color: var(--vscode-input-foreground); background: var(--vscode-input-background); border: 1px solid var(--vscode-input-border, transparent); border-radius: 2px; }
+#phrase::placeholder { color: var(--vscode-input-placeholderForeground); }
+#phrase:focus { outline: 1px solid var(--vscode-focusBorder); outline-offset: -1px; }
+#phrase:read-only { opacity: .6; }
+#say { margin: 0; min-height: 1.4em; padding: 6px 16px 10px; color: var(--vscode-descriptionForeground); }
+#say.problem { color: var(--vscode-errorForeground); }

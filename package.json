@@ -4,14 +4,17 @@
   "license": "MIT",
   "type": "module",
   "engines": { "node": ">=22" },
-  "workspaces": ["engine"],
+  "workspaces": ["engine", "vscode"],
   "scripts": {
     "check": "tsc --noEmit",
     "build": "node build.mjs",
-    "test": "npm run build && node --test engine/test/*.test.mjs"
+    "test": "npm run build && node --test engine/test/*.test.mjs",
+    "package": "npm run check && npm run build && cp README.md LICENSE vscode/ && cd vscode && vsce package --no-dependencies"
   },
   "devDependencies": {
     "@types/node": "^22.20.8",
+    "@types/vscode": "~1.106.0",
+    "@vscode/vsce": "^4.1.1",
     "esbuild": "^0.28.2",
     "typescript": "^7.1.2"
   }
