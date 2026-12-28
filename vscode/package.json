@@ -1,0 +1,49 @@
+{
+  "name": "ollie",
+  "displayName": "Ollie",
+  "description": "Type a phrase or a question and land on the file and line.",
+  "version": "0.1.0",
+  "publisher": "lovek4d",
+  "private": true,
+  "license": "MIT",
+  "repository": "github:lovek4d/ollie",
+  "engines": { "vscode": "^1.106.0" },
+  "categories": ["Other"],
+  "main": "./dist/extension.cjs",
+  "extensionKind": ["workspace"],
+  "activationEvents": ["onStartupFinished"],
+  "contributes": {
+    "commands": [
+      { "command": "ollie.search", "title": "Search", "category": "Ollie", "icon": "$(search)" },
+      { "command": "ollie.reindex", "title": "Rebuild the Index", "category": "Ollie", "icon": "$(refresh)" }
+    ],
+    "keybindings": [{ "command": "ollie.search", "key": "alt+o" }],
+    "viewsContainers": {
+      "activitybar": [{ "id": "ollie", "title": "Ollie", "icon": "media/ollie.svg" }],
+      "secondarySidebar": [{ "id": "ollieChoices", "title": "Ollie", "icon": "media/ollie.svg" }]
+    },
+    "views": {
+      "ollie": [{ "id": "ollie.map", "name": "Map" }],
+      "ollieChoices": [{ "id": "ollie.choices", "name": "Choices", "type": "webview", "icon": "media/ollie.svg" }]
+    },
+    "menus": {
+      "view/title": [
+        { "command": "ollie.search", "when": "view == ollie.map || view == ollie.choices", "group": "navigation@1" },
+        { "command": "ollie.reindex", "when": "view == ollie.map", "group": "navigation@2" }
+      ]
+    },
+    "configuration": {
+      "title": "Ollie",
+      "properties": {
+        "ollie.roots": {
+          "type": "array", "items": { "type": "string" }, "default": [], "scope": "machine",
+          "description": "Folders that hold your repos, such as ~/dev. Each git repo directly inside one can be searched, open in VS Code or not."
+        },
+        "ollie.claudePath": {
+          "type": "string", "default": "", "scope": "machine",
+          "description": "Where Claude Code is, when Ollie can't find it by itself."
+        }
+      }
+    }
+  }
+}

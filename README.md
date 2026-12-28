@@ -2,7 +2,20 @@
 
 Finds where something is in a codebase. Type a phrase or a question, press Enter, land on the file and line.
 
-This repo holds the search engine. A VS Code extension comes next, and [Kickflip](https://github.com/lovek4d/kickflip) can use the same engine later.
+This repo holds the search engine and a VS Code extension built on it. [Kickflip](https://github.com/lovek4d/kickflip) can use the same engine later.
+
+## In VS Code
+
+    npm install
+    npm run package
+    code --install-extension vscode/ollie-0.1.0.vsix
+
+Press **Option+O** (Alt+O on Linux and Windows), type, press Enter. The first choice opens at its line, and the panel on the right lists it with the others, best first. Click through them, or use the arrow keys. The box under them takes follow-ups in the same search. Option+O always starts a new one.
+
+- **Panel somewhere else:** drag its title to the bottom panel or the left side. VS Code remembers.
+- **Another repo:** use the repo button in the search box. To list repos that aren't open, set `"ollie.roots": ["~/dev"]`.
+- **Another shortcut:** search for "ollie" in Keyboard Shortcuts.
+- **The map:** the skateboard icon on the left shows the repo's modules, files and symbols as Haiku reads them.
 
 ## How it works
 
@@ -17,7 +30,7 @@ Node 22 or later, and [Claude Code](https://code.claude.com/docs/en/setup) insta
 
 **What leaves your machine:** your phrases, and the repo's file paths, names, signatures and comments, to Claude through Claude Code. Function bodies are not sent.
 
-## Try it
+## Try it without VS Code
 
     npm install
     npm run build
@@ -34,7 +47,7 @@ This asks 32 questions about Kickflip as a person would, and reports how often t
 
 `npm run check` checks types and `npm test` builds and tests. The tests use a stand-in for Claude Code, so they need no sign-in.
 
-The engine has no dependencies and knows nothing of VS Code. `Search` in `engine/src/search.ts` is the way in, and an app can hand it its own way of reaching a model (`StartSession` in `engine/src/claude.ts`).
+The engine is in `engine/` and the extension in `vscode/`. The engine has no dependencies and knows nothing of VS Code. `Search` in `engine/src/search.ts` is the way in, and an app can hand it its own way of reaching a model (`StartSession` in `engine/src/claude.ts`).
 
 ## License
 
