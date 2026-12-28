@@ -14,9 +14,12 @@ export class MapView implements vscode.TreeDataProvider<Node> {
   view?: vscode.TreeView<Node>;
   constructor(private repos: Repos) { repos.onChange(() => this.event.fire()); }
 
+  // Draws again when the active file is in another open folder
+  follow() { if (this.root && this.repos.scope() !== this.root) this.event.fire(); }
+
   async getChildren(node?: Node): Promise<Node[]> {
     if (!node) {
-      const root = await this.repos.scope();
+      const root = this.repos.scope();
       if (!root) return [];
       this.root = root;
       const { repo, ready } = this.repos.open(root);

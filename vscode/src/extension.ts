@@ -1,6 +1,5 @@
 // Ollie in VS Code: the hotkey opens a box and starts Haiku behind it, Enter opens the first choice, and the panel holds
 // the rest and takes follow-ups.
-import os from 'node:os';
 import path from 'node:path';
 import * as vscode from 'vscode';
 import { claude, Search, type Answer, type Choice, type Entry } from '../../engine/src/index';
@@ -38,10 +37,10 @@ class Finder {
   }
 
   // The hotkey: always a new search. The one in the panel stays until the new one has an answer.
-  async start(root?: string, typed = '') {
+  start() {
     this.box?.hide();
-    root ??= await this.repos.scope();
-    if (!root) { vscode.window.showInformationMessage('Ollie: open a repo, or list the folder that holds yours in ollie.roots.'); return; }
+    const root = this.repos.scope();
+    if (!root) { vscode.window.showInformationMessage('Ollie: open a repo first.'); return; }
     const { repo, ready } = this.repos.open(root);
     const open = this.openFile(root);
     const box = vscode.window.createInputBox();
@@ -50,8 +49,6 @@ class Finder {
     this.box = box;
     box.title = `Ollie · ${repo.name}`;
     box.placeholder = 'A phrase or a question';
-    box.value = typed;
-    box.buttons = [{ iconPath: new vscode.ThemeIcon('repo'), tooltip: 'Search another repo' }];
     // Haiku starts now, behind the typing
     const begun = ready.then(() => {
       if (cancel.signal.aborted) throw new Error('closed');
@@ -62,7 +59,6 @@ class Finder {
     begun.catch(() => {});
     box.onDidChangeValue(() => { box.validationMessage = undefined; });
     box.onDidHide(() => { cancel.abort(); if (!kept) search?.close(); if (this.box === box) this.box = undefined; box.dispose(); });
-    box.onDidTriggerButton(async () => { const to = await this.pickRepo(); if (to) void this.start(to, box.value); });
     box.onDidAccept(async () => {
       const phrase = box.value.trim();
       if (!phrase || !box.enabled) return;
@@ -83,13 +79,6 @@ class Finder {
       }
     });
     box.show();
-  }
-
-  private async pickRepo(): Promise<string | undefined> {
-    const all = await this.repos.list();
-    const to = await vscode.window.showQuickPick(all.map((r) => ({ label: path.basename(r), description: r.replace(os.homedir(), '~'), root: r })), { title: 'Ollie · search which repo?' });
-    if (to) this.repos.choose(to.root);
-    return to?.root;
   }
 
   private async followUp(phrase: string) {
@@ -161,8 +150,10 @@ export function activate(ctx: vscode.ExtensionContext) {
   const touched = (u: vscode.Uri) => repos.touched(u.fsPath);
   ctx.subscriptions.push(finder, map.view, watcher, watcher.onDidChange(touched), watcher.onDidCreate(touched), watcher.onDidDelete(touched),
     vscode.window.registerWebviewViewProvider('ollie.choices', finder.panel),
+    vscode.window.onDidChangeActiveTextEditor(() => map.follow()),
     vscode.commands.registerCommand('ollie.search', () => finder.start()),
     vscode.commands.registerCommand('ollie.reindex', () => repos.rebuild()));
   // Indexed ahead of the first search
-  void repos.scope().then((root) => root && repos.open(root));
+  const root = repos.scope();
+  if (root) repos.open(root);
 }
