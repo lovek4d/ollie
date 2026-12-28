@@ -8,12 +8,12 @@ This repo holds the search engine and a VS Code extension built on it. [Kickflip
 
     npm install
     npm run package
-    code --install-extension vscode/ollie-0.1.0.vsix
+    code --install-extension vscode/ollie-0.1.1.vsix
 
 Press **Option+O** (Alt+O on Linux and Windows), type, press Enter. The first choice opens at its line, and the panel on the right lists it with the others, best first. Click through them, or use the arrow keys. The box under them takes follow-ups in the same search. Option+O always starts a new one.
 
 - **Panel somewhere else:** drag its title to the bottom panel or the left side. VS Code remembers.
-- **Another repo:** use the repo button in the search box. To list repos that aren't open, set `"ollie.roots": ["~/dev"]`.
+- **One repo at a time:** Ollie searches the repo that's open. If the window has several, it searches the one that holds the active file.
 - **Another shortcut:** search for "ollie" in Keyboard Shortcuts.
 - **The map:** the skateboard icon on the left shows the repo's modules, files and symbols as Haiku reads them.
 
