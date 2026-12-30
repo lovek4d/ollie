@@ -2,7 +2,7 @@
   "name": "ollie",
   "displayName": "Ollie",
   "description": "Type a phrase or a question and land on the file and line.",
-  "version": "0.1.1",
+  "version": "0.2.0",
   "publisher": "lovek4d",
   "private": true,
   "license": "MIT",
