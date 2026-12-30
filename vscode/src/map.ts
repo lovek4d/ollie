@@ -4,7 +4,7 @@ import * as vscode from 'vscode';
 import { tree, type Entry, type FileRec, type Module } from '../../engine/src/index';
 import type { Repos } from './repos';
 
-const ICON: Record<Entry['kind'], string> = { function: 'symbol-function', method: 'symbol-method', class: 'symbol-class', constant: 'symbol-constant', type: 'symbol-interface', file: 'file', heading: 'markdown' };
+const ICON: Record<Entry['kind'], string> = { function: 'symbol-function', method: 'symbol-method', class: 'symbol-class', constant: 'symbol-constant', field: 'symbol-field', type: 'symbol-interface', file: 'file', heading: 'markdown' };
 
 type Node = { module: Module } | { file: FileRec } | { entry: Entry };
 export class MapView implements vscode.TreeDataProvider<Node> {
@@ -28,7 +28,7 @@ export class MapView implements vscode.TreeDataProvider<Node> {
       return this.inside(tree(repo));
     }
     if ('module' in node) return this.inside(node.module);
-    if ('file' in node) return node.file.entries.filter((e) => e.kind !== 'file' && e.kind !== 'constant' || /^export\b/.test(e.sig)).filter((e) => e.kind !== 'file').map((entry) => ({ entry }));
+    if ('file' in node) return this.repos.open(this.root).repo.outline(node.file.file).map((entry) => ({ entry }));
     return [];
   }
   private inside(m: Module): Node[] { return [...m.modules.map((module) => ({ module })), ...m.files.map((file) => ({ file }))]; }

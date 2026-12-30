@@ -41,7 +41,7 @@ export function brief(repo: Repo): Brief {
 const dirOf = (f: string) => (f.includes('/') ? f.slice(0, f.lastIndexOf('/')) : '');
 const cmp = (a: string, b: string) => (a < b ? -1 : a > b ? 1 : 0);
 
-const place = (e: Entry, i: number) => `C${i + 1} ${e.file}:${e.line + 1} ${e.kind === 'file' ? '(file)' : e.sig.slice(0, 110)}`;
+const place = (e: Entry, i: number) => `C${i + 1} ${e.file}:${e.line + 1} ${e.kind === 'file' ? '(file)' : `${e.sig.slice(0, 110)}${e.parent && !e.sig.includes(e.parent) ? ` (in ${e.parent})` : ''}`}`;
 
 // earlier: what was asked before in this search, told only to a session that didn't hear it.
 export function searchPrompt(phrase: string, hits: Hit[], { open, followUp = false, earlier = [] }: { open?: string; followUp?: boolean; earlier?: string[] } = {}): string {
@@ -53,7 +53,7 @@ export function searchPrompt(phrase: string, hits: Hit[], { open, followUp = fal
 // The answer as choices. Unknown ids are dropped, and why is the comment on the code.
 export function readChoices(text: string, repo: Repo, candidates: Entry[], ids: string[]): Choice[] {
   const out: Choice[] = [];
-  for (const [, kind, n, name, rating] of text.matchAll(/\b([CF])(\d+)(?:#([\w$]+))?(?:[\s:(]*(strong|likely|maybe))?/gi)) {
+  for (const [, kind, n, name, rating] of text.matchAll(/\b([CF])(\d+)(?:#([\w$-]*\w))?(?:[\s:(]*(strong|likely|maybe))?/gi)) {
     const c = kind.toUpperCase() === 'C' ? candidates[Number(n) - 1] : undefined;
     const file = c?.file ?? (kind.toUpperCase() === 'F' ? ids[Number(n) - 1] : undefined);
     const entry = c && !name ? c : file && repo.place(file, name);

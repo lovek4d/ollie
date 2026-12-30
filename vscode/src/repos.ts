@@ -18,13 +18,18 @@ export class Repos {
     let h = this.held.get(root);
     if (!h) {
       const repo = new Repo(root);
-      h = { repo, ready: repo.build().then(() => this.changed.fire()) };
+      const build = repo.build({ fresh: this.fresh.delete(root) }).then(() => this.changed.fire());
+      h = { repo, ready: build };
+      // The first time takes a few seconds, later ones about one
+      vscode.window.withProgress({ location: vscode.ProgressLocation.Window, title: `Ollie: indexing ${repo.name}` }, () => build.catch(() => {}));
       h.ready.catch(() => this.held.delete(root));
       this.held.set(root, h);
     }
     return h;
   }
-  rebuild() { this.held.clear(); this.changed.fire(); }
+  // Reads every file again, not the saved index
+  private fresh = new Set<string>();
+  rebuild() { for (const root of this.held.keys()) this.fresh.add(root); this.held.clear(); this.changed.fire(); }
 
   private late = new Set<string>();
   private timer?: NodeJS.Timeout;

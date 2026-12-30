@@ -1,9 +1,13 @@
-// A file's symbols, by one regex a line. No parser: it is fast, works on any language listed here, and misses are cheap
-// because the file itself is always indexed too.
+// Which files are read, and what is taken from their text alone: opening comments, and symbols by one regex a line for a
+// file with no parser (parse.ts). The regexes miss some, which is cheap because the file itself is always indexed too.
 import path from 'node:path';
 
-export type Kind = 'function' | 'class' | 'constant' | 'type' | 'method' | 'file' | 'heading';
-export interface Sym { name: string; kind: Kind; line: number; sig: string; doc: string; end: number }
+export type Kind = 'function' | 'class' | 'constant' | 'type' | 'method' | 'field' | 'file' | 'heading';
+// Lines count from 0. line is where the name is, start and end are the whole declaration's first and last lines, and
+// parent is what it sits in, as Queue or Queue.run, or empty.
+export interface Sym { name: string; kind: Kind; line: number; start: number; end: number; parent: string; sig: string; doc: string; exported: boolean; calls: string[] }
+// calls: the names called outside any symbol
+export interface Found { symbols: Sym[]; calls: string[] }
 
 type Rule = [RegExp, Kind];
 const JS: Rule[] = [
@@ -22,12 +26,13 @@ const C: Rule[] = [[/^(?:[\w*&:<>,]+\s+)+[*&]*([\w:~]+)\s*\([^;]*$/, 'function']
 const JAVA: Rule[] = [[/^\s*(?:(?:public|private|protected|internal|static|final|abstract|sealed|data|open)\s+)*(?:class|interface|enum|record|object)\s+(\w+)/, 'class'], [/^\s*(?:(?:public|private|protected|internal|static|final|override|suspend|open|async|virtual)\s+)+(?:fun\s+|[\w<>\[\],?]+\s+)(\w+)\s*\(/, 'function'], [/^\s*fun\s+(\w+)/, 'function']];
 const RUBY: Rule[] = [[/^\s*def\s+(?:self\.)?([\w?!]+)/, 'function'], [/^\s*(?:class|module)\s+([\w:]+)/, 'class']];
 const SH: Rule[] = [[/^\s*(?:function\s+)?([\w-]+)\s*\(\)\s*\{?/, 'function'], [/^\s*alias\s+([\w-]+)=/, 'function']];
+const PHP: Rule[] = [[/^\s*(?:(?:public|private|protected|static|final|abstract)\s+)*function\s+&?(\w+)/, 'function'], [/^\s*(?:(?:final|abstract|readonly)\s+)*(?:class|interface|trait|enum)\s+(\w+)/, 'class'], [/^\s*(?:\w+\s+)?const\s+(\w+)\s*=/, 'constant']];
 const MD: Rule[] = [[/^#{1,4}\s+(.+?)\s*#*$/, 'heading']];
 
 const RULES: Record<string, Rule[]> = {};
 const add = (exts: string, rules: Rule[]) => { for (const e of exts.split(' ')) RULES[`.${e}`] = rules; };
 add('js mjs cjs jsx ts tsx mts cts vue svelte', JS); add('py', PY); add('go', GO); add('rs', RUST); add('swift', SWIFT);
-add('c h cc cpp hpp m mm', C); add('java kt kts cs', JAVA); add('rb', RUBY); add('sh bash zsh', SH); add('md mdx', MD);
+add('c h cc cpp hpp m mm', C); add('java kt kts cs', JAVA); add('rb', RUBY); add('php', PHP); add('sh bash zsh', SH); add('md mdx', MD);
 add('css scss html yml yaml toml sql', []);
 
 export const readable = (file: string) => path.extname(file) in RULES;
@@ -55,7 +60,16 @@ export function header(file: string, lines: string[]): string {
   return prose(out);
 }
 
-export function symbols(file: string, lines: string[]): Sym[] {
+// The comment right above a line, or above the attributes over it, #[derive(…)]. hash says whether # starts a comment.
+export function commentAbove(lines: string[], at: number, hash = true): string {
+  while (at > 0 && /^\s*#!?\[/.test(lines[at - 1])) at--;
+  let from = at;
+  while (from > 0 && at - from < 25 && isComment(lines[from - 1]) && (hash || !/^\s*#/.test(lines[from - 1]))) from--;
+  return prose(lines.slice(from, at));
+}
+
+const EXPORTED = /^(export|pub|public|open|func|def|class)\b/;
+export function byRegex(file: string, lines: string[]): Found {
   const rules = RULES[path.extname(file)] ?? [];
   const found: Sym[] = [];
   let fence = false;
@@ -66,13 +80,11 @@ export function symbols(file: string, lines: string[]): Sym[] {
     for (const [re, kind] of rules) {
       const m = re.exec(l);
       if (!m) continue;
-      let from = i;
-      while (from > 0 && i - from < 25 && isComment(lines[from - 1])) from--;
-      // The file's own header is the file's, unless it sits right on the symbol
-      found.push({ name: m[1], kind, line: i, sig: l.trim().slice(0, 160), doc: prose(lines.slice(from, i)), end: lines.length });
+      const sig = l.trim().slice(0, 160);
+      found.push({ name: m[1], kind, line: i, start: i, end: lines.length - 1, parent: '', sig, doc: commentAbove(lines, i), exported: EXPORTED.test(sig), calls: [] });
       break;
     }
   }
-  for (let i = 0; i + 1 < found.length; i++) found[i].end = found[i + 1].line;
-  return found;
+  for (let i = 0; i + 1 < found.length; i++) found[i].end = Math.max(found[i].line, found[i + 1].line - 1);
+  return { symbols: found, calls: [] };
 }

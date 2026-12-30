@@ -1,18 +1,17 @@
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import os from 'node:os';
 import path from 'node:path';
 import { afterEach, beforeEach, test } from 'node:test';
 import { claude, Repo, Search } from '../dist/index.mjs';
+import { makeRepo } from './helpers.mjs';
 
 const bin = path.join(import.meta.dirname, 'fake-claude.mjs');
-let dir; let repo; let search; let opened = [];
+let made; let dir; let repo; let search; let opened = [];
 beforeEach(async () => {
-  dir = fs.mkdtempSync(path.join(os.tmpdir(), 'ollie-test-'));
-  fs.writeFileSync(path.join(dir, 'log.ts'), '// Writes lines to a file.\nexport function setLogger(l) {}\nexport function clearLogger() {}\n');
-  repo = new Repo(dir); await repo.build();
+  made = makeRepo({ 'log.ts': '// Writes lines to a file.\nexport function setLogger(l) {}\nexport function clearLogger() {}\n' }); dir = made.root;
+  repo = new Repo(dir, { cache: made.cache }); await repo.build();
 });
-afterEach(() => { for (const s of opened.splice(0)) s.close(); fs.rmSync(dir, { recursive: true }); });
+afterEach(() => { for (const s of opened.splice(0)) s.close(); made.remove(); });
 
 const logFile = () => path.join(dir, 'claude.jsonl');
 const log = () => fs.readFileSync(logFile(), 'utf8').trim().split('\n').map((l) => JSON.parse(l));

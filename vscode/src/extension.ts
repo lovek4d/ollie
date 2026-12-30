@@ -136,7 +136,12 @@ class Finder {
 // The symbol's line in the document as it stands, which may have edits the index hasn't read
 function lineNow(doc: vscode.TextDocument, e: Entry): number {
   if (e.kind === 'file') return 0;
-  const is = (n: number) => n >= 0 && n < doc.lineCount && doc.lineAt(n).text.trim().slice(0, 160) === e.sig;
+  // A signature over several lines starts with this one
+  const is = (n: number) => {
+    if (n < 0 || n >= doc.lineCount) return false;
+    const line = doc.lineAt(n).text.replace(/\s+/g, ' ').trim();
+    return line.includes(e.sig) || (line.includes(e.name) && e.sig.startsWith(line));
+  };
   for (let d = 0; d < 400; d++) { if (is(e.line + d)) return e.line + d; if (is(e.line - d)) return e.line - d; }
   return Math.min(e.line, doc.lineCount - 1);
 }

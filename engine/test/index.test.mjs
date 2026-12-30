@@ -1,9 +1,9 @@
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import os from 'node:os';
 import path from 'node:path';
 import { after, before, test } from 'node:test';
 import { brief, queryWords, readChoices, Repo, tree } from '../dist/index.mjs';
+import { makeRepo } from './helpers.mjs';
 
 const files = {
   'src/backoff.ts': '// Waits longer after each failure before trying again.\nexport const MAX = 5;\n\n// How long to wait before the next try.\nexport function retryDelay(n: number) {\n  return 2 ** n;\n}\n',
@@ -13,13 +13,12 @@ const files = {
   'docs/retry.md': '# Retry\nretry delay retry delay\n',
   'package-lock.json': '{}',
 };
-let dir; let repo;
+let made; let dir; let repo;
 before(async () => {
-  dir = fs.mkdtempSync(path.join(os.tmpdir(), 'ollie-'));
-  for (const [f, t] of Object.entries(files)) { fs.mkdirSync(path.dirname(path.join(dir, f)), { recursive: true }); fs.writeFileSync(path.join(dir, f), t); }
-  repo = new Repo(dir); await repo.build();
+  made = makeRepo(files); dir = made.root;
+  repo = new Repo(dir, { cache: made.cache }); await repo.build();
 });
-after(() => fs.rmSync(dir, { recursive: true }));
+after(() => made.remove());
 
 test('finds a symbol and its line over tests and docs', () => {
   const [top] = repo.search('where is the retry delay');

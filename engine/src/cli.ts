@@ -12,6 +12,7 @@ const USAGE = `usage: ollie ask <repo> "<phrase>" ["<follow-up>" …]
        ollie map <repo> [--prompt]
        ollie bench <repo> <questions.json> [--typing <ms>] [--words]
 
+--fresh    read every file again, not the saved index
 --typing   how long a person types after the hotkey, 1500 by default
 --words    score the local word search alone, with no Claude`;
 
@@ -22,14 +23,16 @@ const times = (xs: number[]) => (xs.length ? `median ${quantile(xs, 0.5)} ms, sl
 async function main() {
   const args = process.argv.slice(2);
   const flag = (name: string) => { const i = args.indexOf(name); if (i >= 0) args.splice(i, 1); return i >= 0; };
-  const words = flag('--words'); const prompt = flag('--prompt');
+  const words = flag('--words'); const prompt = flag('--prompt'); const fresh = flag('--fresh');
   const typing = args.includes('--typing') ? Number(args.splice(args.indexOf('--typing'), 2)[1]) : 1500;
   const [command, dir, ...rest] = args;
   if (!dir || !['ask', 'map', 'bench'].includes(command) || (command !== 'map' && !rest.length)) { console.log(USAGE); process.exitCode = 1; return; }
   const repo = new Repo(path.resolve(dir.replace(/^~/, os.homedir())));
   const t = performance.now();
-  await repo.build();
-  console.log(`${repo.name}: ${repo.files.size} files indexed in ${Math.round(performance.now() - t)} ms`);
+  const { read } = await repo.build({ fresh });
+  const symbols = [...repo.files.values()].reduce((n, f) => n + f.entries.length - 1, 0);
+  console.log(`${repo.name}: ${repo.files.size} files, ${symbols} symbols, ${read} files read in ${Math.round(performance.now() - t)} ms\nsaved in ${repo.savedAt}`);
+  for (const [language, why] of repo.parsers.missing) console.log(`${language}: no parser, so it was read more roughly (${why})`);
 
   if (command === 'map') {
     if (prompt) { console.log(brief(repo).text); return; }
